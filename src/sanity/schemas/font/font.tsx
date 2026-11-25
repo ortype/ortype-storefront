@@ -90,6 +90,7 @@ export default defineType({
     defineField({
       name: 'description',
       title: 'Description',
+      rows: 3,
       type: 'text',
       group: 'presentation',
     }),
@@ -119,6 +120,17 @@ export default defineType({
       type: 'string',
       name: 'title',
       title: 'Title',
+      deprecated: {
+        reason: 'Prefer "Header title" with line break support',
+      },
+      group: 'presentation',
+    }),
+    defineField({
+      type: 'text',
+      name: 'headerTitle',
+      title: 'Header title',
+      description: 'Title text fills to fit container with multiline support',
+      rows: 3,
       group: 'presentation',
     }),
     defineField({

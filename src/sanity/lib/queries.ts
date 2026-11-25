@@ -400,6 +400,7 @@ export const fontQuery = defineQuery(`{
     metafields[]{key, value},
     defaultVariant->{_id, optionName},
     title,
+    headerTitle,
     headerVideo,
     specimens[]{
       _key,

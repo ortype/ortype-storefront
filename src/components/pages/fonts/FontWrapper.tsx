@@ -3,19 +3,19 @@ import type { Font } from '@/types'
 import { Box, Flex } from '@chakra-ui/react'
 import React, { useMemo, useRef } from 'react'
 import { DimensionsProvider } from './contexts/dimensionsContext'
+import FontModulesLayout from './font-modules-layout'
 import { getFontSections, isFontPageModule } from './font-sections'
 import FontSubNav from './font-sub-nav'
+import { FontToolbarProvider } from './font-toolbar-context'
 import FontContainer from './FontContainer'
 import FontHeader from './FontHeader'
-import FontModulesLayout from './font-modules-layout'
-import { FontToolbarProvider } from './font-toolbar-context'
 import {
   hasSpecimenContent,
   resolveSpecimenPages,
 } from './specimens/specimen-data'
+import { SPECIMENS_ID } from './specimens/specimen-sizing'
 import SpecimensSection from './specimens/specimens-section'
 import { useFontSectionNavigation } from './use-font-section-navigation'
-import { SPECIMENS_ID } from './specimens/specimen-sizing'
 
 // Type definitions for better TypeScript support
 interface FontWrapperProps {
@@ -67,11 +67,17 @@ const FontWrapper = React.memo(
               >
                 {font?.headerVideo && (
                   <FontHeader
-                    title={font.title || font.shortName || 'Untitled'}
+                    title={
+                      font.headerTitle ||
+                      font.title ||
+                      font.shortName ||
+                      'Untitled'
+                    }
                     variantId={font.defaultVariant?._id ?? ''}
                     video={font.headerVideo}
                   />
                 )}
+                <Box h={'10vh'} />
                 {/* Specimens share the font data, but must not depend on the
                   legacy module loading gate or spread-overflow state below. */}
                 {hasSpecimens && (

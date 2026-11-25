@@ -72,8 +72,6 @@ const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
   const contentWidth = (680 - pageMargin * 4) * conversion
   const contentHeight = (930 - pageMargin * 4) * conversion
 
-  console.log({ size })
-
   let videoWidth: number
   let videoHeight: number
   if (ratio >= contentWidth / contentHeight) {
