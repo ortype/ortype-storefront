@@ -80,6 +80,8 @@ type RawFont = NonNullable<FontQueryResult['font']>
 type RawStyleGroup = NonNullable<RawFont['styleGroups']>[number]
 type RawStyleGroupVariant = NonNullable<RawStyleGroup['variants']>[number]
 
+export type FontSource = NonNullable<RawFont['sources']>[number]
+export type VariationAxis = NonNullable<FontSource['variationAxes']>[number]
 export type FontVariant = NonNullable<RawFont['variants']>[number]
 export type Metafield = NonNullable<RawFont['metafields']>[number]
 export type Language = NonNullable<RawFont['languages']>[number]

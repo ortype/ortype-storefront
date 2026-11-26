@@ -177,6 +177,22 @@ export const uiLabelsQuery = defineQuery(`
 }
 `)
 
+// Raw source data only. Variant-driven display resolution is a separate migration.
+const fontSourceFields = `
+  _key,
+  sourcePath,
+  label,
+  isVariable,
+  missing,
+  version,
+  files{original, woff, woff2},
+  variationAxes[]{_key, tag, name, min, default, max},
+  metafields[]{key, value},
+  features[]{tag, name, css},
+  languages[]{html, name, ot},
+  sync{fingerprint, serializerVersion, fileModifiedAt, syncedAt}
+`
+
 const fontFields = `
   _id,
   _type,
@@ -184,11 +200,12 @@ const fontFields = `
   shortName,
   isVisible,
   "slug": slug.current,
-  variants[]->{name, optionName, _id},
+  variants[]->{name, optionName, _id, sourceKey},
   uid,
   version,
+  sources[]{${fontSourceFields}},
   metafields[]{key, value},
-  defaultVariant->{_id, optionName},
+  defaultVariant->{_id, optionName, parentUid, sourceKey, metafields[]{key, value}},
   modules[]{
     ..., 
     book->{variantId, snapshots},
@@ -221,6 +238,7 @@ const fontVariantFields = `
   "slug": slug.current,
   uid,
   parentUid,
+  sourceKey,
   version,
   metafields[]{key, value}
 `
@@ -370,11 +388,19 @@ export const fontVariantsQuery = defineQuery(`
   ${fontVariantFields}
 }`)
 
-// Matches ortype-graphql-api's `fontVariantsQuery` filter: only variants
-// actually referenced by a font (excludes orphaned fontVariant docs).
-export const webfontsQuery = defineQuery(`
-*[_type == "fontVariant" && count(*[references(^._id)]) > 0] {
-  ${fontVariantFields}
+// Keep source files/ranges once per family, not repeated for every preset.
+export const webfontsQuery = defineQuery(`{
+  "variants": *[_type == "fontVariant" && count(*[references(^._id)]) > 0] {
+    ${fontVariantFields}
+  },
+  "fonts": *[_type == "font"] {
+    uid,
+    sources[]{
+      _key, missing, isVariable,
+      files{original, woff, woff2},
+      variationAxes[]{tag, min, default, max}
+    }
+  }
 }`)
 
 export const fontAndMoreFontsQuery = defineQuery(`{
@@ -394,11 +420,12 @@ export const fontQuery = defineQuery(`{
     shortName,
     isVisible,
     "slug": slug.current,
-    variants[]->{name, optionName, _id},
+    variants[]->{name, optionName, _id, sourceKey},
     uid,
     version,
+    sources[]{${fontSourceFields}},
     metafields[]{key, value},
-    defaultVariant->{_id, optionName},
+    defaultVariant->{_id, optionName, parentUid, sourceKey, metafields[]{key, value}},
     title,
     headerTitle,
     headerVideo,

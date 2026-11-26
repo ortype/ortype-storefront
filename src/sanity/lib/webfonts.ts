@@ -1,97 +1,87 @@
-// Ports the transform previously done by ortype-graphql-api's
-// `Query.webfonts` resolver, but reads Sanity's `fontVariant.metafields`
-// directly instead of proxying through the GraphQL API.
 import type { WebfontsQueryResult } from '@/types'
-import { compactArray } from './normalize'
+import {
+  describeFontAxes,
+  fontAxisStyle,
+  fontFaceRanges,
+  initialAxisValues,
+} from '../utils/font-axes'
+import { fontClassId, fontFiles, sourceFontFamily } from '../utils/font-files'
+import { legacyVariantFont } from '../utils/legacy-variant-font'
 
-/*
-Note: compactArray's existing signature:
-((T | null)[] | null | undefined) => T[]) 
-— double check it accepts the generic param the way I called 
-it (compactArray<RawMetafield>(metafields)) once you have 
-the real WebfontsQueryResult shape from pn typegen; adjust 
-the generics/nullability if typegen's shape differs.
-*/
+type Query = NonNullable<WebfontsQueryResult>
+type Source = NonNullable<
+  NonNullable<Query['fonts']>[number]['sources']
+>[number]
+type SourceOwner = { parentUid: string; source: Source }
 
-type RawVariant = NonNullable<WebfontsQueryResult>[number]
-type RawMetafield = NonNullable<RawVariant['metafields']>[number]
-
-export interface Webfont {
-  classId: string
-  fontFamily?: string
-  fontFamilyVariable?: string
-  woff?: string
-  woff2?: string
-  vf?: string
-  vfWoff?: string
-  vfWoff2?: string
-  fontVariationSettings?: string
-}
-
-function getMetaValue(
-  metafields: RawVariant['metafields'],
-  key: string
-): string | undefined {
-  const value = compactArray<RawMetafield>(metafields).find(
-    (meta) => meta?.key === key
-  )?.value
-  if (!value) return undefined
-  // Font files are stored as `public/...` paths served by the GraphQL API's
-  // static file server; rewrite to the public API URL.
-  return value.includes('public')
-    ? value.replace('public', process.env.NEXT_PUBLIC_API_URL ?? '')
-    : value
-}
-
-function filenameWithoutExtension(filePath: string | undefined) {
-  return filePath
-    ?.split('/')
-    .pop()
-    ?.replace(/\.[^./]+$/, '')
-}
-
-function cssSafeClassId(id: string) {
-  return id.replace(/[^a-zA-Z0-9_-]/g, '-')
-}
-
-export function toWebfonts(
-  variants: WebfontsQueryResult | null | undefined
-): Webfont[] {
-  return compactArray<RawVariant>(variants).map((variant) => {
-    const { metafields } = variant
-    const woff = getMetaValue(metafields, 'woff')
-    const woff2 = getMetaValue(metafields, 'woff2')
-    const otf = getMetaValue(metafields, 'otf')
-    const vf = getMetaValue(metafields, 'familyFile')
-    const vfWoff = getMetaValue(metafields, 'familyFileWoff')
-    const vfWoff2 = getMetaValue(metafields, 'familyFileWoff2')
-    const axesCount = Number(getMetaValue(metafields, 'axesCount'))
-    const isVariable = Number.isFinite(axesCount) && axesCount > 0
-
-    let fontVariationSettings: string | undefined
-    if (isVariable) {
-      for (let itr = 1; itr <= axesCount; itr += 1) {
-        const axesKey = getMetaValue(metafields, `axes${itr}`)
-        const axesValue = axesKey && getMetaValue(metafields, axesKey)
-        if (!axesKey || !axesValue) continue
-        fontVariationSettings = fontVariationSettings
-          ? `${fontVariationSettings}, "${axesKey}" ${axesValue}`
-          : `"${axesKey}" ${axesValue}`
-      }
+export function toWebfonts(data: WebfontsQueryResult | null | undefined) {
+  const sources = new Map<string, SourceOwner | null>()
+  const sourceOwners = new Map<string, SourceOwner | null>()
+  for (const font of data?.fonts ?? []) {
+    if (!font.uid) continue
+    for (const source of font.sources ?? []) {
+      const key = JSON.stringify([font.uid, source._key])
+      // Ambiguous ownership is not resolved by whichever record was iterated last.
+      const owner = { parentUid: font.uid, source }
+      sources.set(key, sources.has(key) ? null : owner)
+      sourceOwners.set(
+        source._key,
+        sourceOwners.has(source._key) ? null : owner
+      )
     }
-
+  }
+  return (data?.variants ?? []).map((variant) => {
+    const owner = variant.parentUid
+      ? sources.get(JSON.stringify([variant.parentUid, variant.sourceKey]))
+      : variant.sourceKey
+        ? sourceOwners.get(variant.sourceKey)
+        : undefined
+    const source = owner?.source
+    const resolved =
+      source &&
+      !source.missing &&
+      source.files?.original &&
+      typeof source.isVariable === 'boolean' &&
+      owner
+    const legacy = legacyVariantFont(variant, !source?.missing)
+    const { axes, diagnostics } = describeFontAxes(
+      resolved && source?.isVariable ? source.variationAxes : [],
+      variant.metafields
+    )
+    const files =
+      resolved && source
+        ? source.isVariable
+          ? fontFiles(
+              source.files?.woff2,
+              source.files?.woff,
+              source.files?.original
+            )
+          : fontFiles(
+              ...legacyVariantFont(variant, false).files.map(
+                (file) => file.url
+              ),
+              source.files?.original
+            )
+        : legacy.files
     return {
-      classId: cssSafeClassId(variant._id),
-      fontFamily: filenameWithoutExtension(otf),
-      fontFamilyVariable: isVariable
-        ? filenameWithoutExtension(vf)
-        : undefined,
-      woff,
-      woff2,
-      vf,
-      vfWoff,
-      vfWoff2,
-      fontVariationSettings,
+      classId: fontClassId(variant._id),
+      family:
+        resolved && source
+          ? sourceFontFamily(owner!.parentUid, source._key)
+          : legacy.family,
+      files,
+      ranges: fontFaceRanges(axes),
+      style: resolved
+        ? fontAxisStyle(axes, initialAxisValues(axes, 'variant'))
+        : legacy.style,
+      diagnostics: resolved
+        ? diagnostics
+        : [
+            'Unresolved or missing source; using variant-local fallback',
+            ...diagnostics,
+          ],
     }
   })
 }
+
+export type Webfont = ReturnType<typeof toWebfonts>[number]

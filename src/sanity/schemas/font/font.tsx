@@ -9,6 +9,7 @@ import { defineArrayMember, defineField, defineType } from 'sanity'
 // import productImage from '../productImage'
 import { orderRankField } from '@sanity/orderable-document-list'
 import variant from './variant'
+import fontSource from './font-source'
 
 // @TODO: Only allow creation via the API (not through the Studio UI)
 
@@ -435,6 +436,15 @@ export default defineType({
           ],
         }),
       ],
+    }),
+    defineField({
+      name: 'sources',
+      title: 'Font sources',
+      type: 'array',
+      group: 'fontFileSync',
+      readOnly: true,
+      // Optional until backfill. Source ownership is technical, not an editor choice.
+      of: [fontSource],
     }),
     defineField({
       name: 'metafields',

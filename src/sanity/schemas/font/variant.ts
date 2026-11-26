@@ -65,6 +65,14 @@ export default defineType({
       readOnly: true,
     }),
     defineField({
+      name: 'sourceKey',
+      title: 'Font source key',
+      type: 'string',
+      readOnly: true,
+      description:
+        'Matches a sources[]._key on the parent font; populated by font sync.',
+    }),
+    defineField({
       name: 'version',
       title: 'Version',
       type: 'string',

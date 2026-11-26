@@ -16,6 +16,7 @@ import {
 import { SPECIMENS_ID } from './specimens/specimen-sizing'
 import SpecimensSection from './specimens/specimens-section'
 import { useFontSectionNavigation } from './use-font-section-navigation'
+import { resolveVariantSource } from '@/sanity/utils/resolve-variant-source'
 
 // Type definitions for better TypeScript support
 interface FontWrapperProps {
@@ -38,6 +39,7 @@ const FontWrapper = React.memo(
       [font.specimens]
     )
     const hasSpecimens = hasSpecimenContent(specimenPages)
+    const headerDisplay = useMemo(() => resolveVariantSource(font), [font])
     const targetRef = useRef<HTMLDivElement>(null)
 
     const { activeId, navigate } = useFontSectionNavigation(
@@ -73,7 +75,7 @@ const FontWrapper = React.memo(
                       font.shortName ||
                       'Untitled'
                     }
-                    variantId={font.defaultVariant?._id ?? ''}
+                    display={headerDisplay}
                     video={font.headerVideo}
                   />
                 )}
