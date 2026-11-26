@@ -101,12 +101,15 @@ export function FontToolbarProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function useFontToolbarOwner(ref: RefObject<HTMLElement | null>) {
+export function useFontToolbarOwner(
+  ref: RefObject<HTMLElement | null>,
+  enabled = true
+) {
   const context = useContext(FontToolbarContext)
   const id = useId()
   const register = context?.register
   useEffect(() => {
-    if (ref.current && register) return register(id, ref.current)
-  }, [id, ref, register])
-  return context?.owner === id
+    if (enabled && ref.current && register) return register(id, ref.current)
+  }, [enabled, id, ref, register])
+  return enabled && context?.owner === id
 }

@@ -9,6 +9,8 @@ import type { Font } from '@/types'
 import { Box, Flex, Heading } from '@chakra-ui/react'
 import { useLayoutEffect, useRef } from 'react'
 import { useDimensions } from './contexts/dimensionsContext'
+import { useFontToolbarOwner } from './font-toolbar-context'
+import AxisSliderToolbar from './header/axis-slider-toolbar'
 import { useFontAxisState } from './use-font-axis-state'
 
 export interface FontHeaderProps {
@@ -20,6 +22,16 @@ export interface FontHeaderProps {
 
 const MIN_FONT_PX = 24
 const MAX_FONT_PX = 660
+const headingTextStyles = {
+  p: 0,
+  textAlign: 'center',
+  fontSize: '220px',
+  letterSpacing: '-0.02em',
+  lineHeight: 0.9,
+  textTransform: 'uppercase',
+  color: 'white',
+  whiteSpace: 'pre-line',
+} as const
 
 export default function FontHeader({
   title,
@@ -29,10 +41,18 @@ export default function FontHeader({
 }: FontHeaderProps) {
   const { isLoading } = useDimensions()
 
+  const sectionRef = useRef<HTMLDivElement | null>(null)
   const sizerRef = useRef<HTMLDivElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
+  const measurementRef = useRef<HTMLSpanElement | null>(null)
 
   const axisState = useFontAxisState(display, axisInitialization, title)
+  const toolbarEnabled =
+    !isLoading &&
+    axisState.ready &&
+    axisState.fontLoaded &&
+    axisState.sliderAxes.length > 0
+  const ownsToolbar = useFontToolbarOwner(sectionRef, toolbarEnabled)
   const headingStyle = {
     ...(display.kind !== 'legacy'
       ? fontAxisStyle(display.axes, axisState.values)
@@ -47,7 +67,8 @@ export default function FontHeader({
   useLayoutEffect(() => {
     const box = sizerRef.current
     const h2 = headingRef.current
-    if (!box || !h2 || !ready) return
+    const measurement = measurementRef.current
+    if (!box || !h2 || !measurement || !ready) return
 
     const fit = () => {
       const avail = box.getBoundingClientRect()
@@ -55,8 +76,8 @@ export default function FontHeader({
       let hi = MAX_FONT_PX
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2)
-        h2.style.fontSize = `${mid}px`
-        const rect = h2.getBoundingClientRect()
+        measurement.style.fontSize = `${mid}px`
+        const rect = measurement.getBoundingClientRect()
         if (rect.width > avail.width || rect.height > avail.height) {
           hi = mid - 1
         } else {
@@ -82,6 +103,7 @@ export default function FontHeader({
 
   return (
     <Box
+      ref={sectionRef}
       className={'header-spread'}
       flex={'0 0 100%'} // responsive values
       m={0}
@@ -104,10 +126,31 @@ export default function FontHeader({
         h={'full'}
       >
         <Box pos={'absolute'} inset={0} className={'sizer'} ref={sizerRef} />
+        <Box
+          as='span'
+          ref={measurementRef}
+          aria-hidden='true'
+          position='absolute'
+          visibility='hidden'
+          pointerEvents='none'
+          width='max-content'
+          css={headingTextStyles}
+          className={
+            display.kind === 'unavailable' ? undefined : display.classId
+          }
+          style={headingStyle}
+        >
+          {title}
+        </Box>
         <Heading
           ref={headingRef}
           as={'h2'}
-          transition='opacity 0.3s ease-in-out'
+          css={{
+            ...headingTextStyles,
+            transition:
+              'opacity 0.3s ease-in-out, font-variation-settings 120ms ease-out, font-weight 120ms ease-out, font-stretch 120ms ease-out, font-style 120ms ease-out, font-size 120ms ease-out',
+            _motionReduce: { transition: 'none' },
+          }}
           opacity={isLoading || !ready ? 0 : 1}
           className={
             display.kind === 'unavailable' ? undefined : display.classId
@@ -118,23 +161,16 @@ export default function FontHeader({
             !ready ? 'loading' : axisState.fontLoaded ? 'loaded' : 'fallback'
           }
           data-font-axes={JSON.stringify(axisState.axes)}
-          p={0}
-          textAlign={'center'}
-          // fontSize={`${220 * conversion}px`}
-          fontSize={'220px'}
-          letterSpacing={'-0.02em'}
-          lineHeight={0.9}
-          textTransform={'uppercase'}
-          // lineHeight={`${220 * conversion}px`}
-          color={'white'}
-          whiteSpace={'pre-line'}
-          // whiteSpace={{ base: 'normal', lg: 'nowrap' }}
         >
           {title}
         </Heading>
-        {/*
-        // @TODO: toolbar consuming axisState.sliderAxes, setValue/setPosition/reset.
-        */}
+        <AxisSliderToolbar
+          visible={ownsToolbar}
+          label={title}
+          sliderAxes={axisState.sliderAxes}
+          setPosition={axisState.setPosition}
+          reset={axisState.reset}
+        />
       </Flex>
       <Box
         css={{

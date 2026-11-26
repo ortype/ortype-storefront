@@ -21,6 +21,14 @@ export function FontPage({ data, isDraftMode = false }: FontPageProps) {
     metrics: getMetrics(font.metafields),
   }
 
+  // @TODO: move filter from FontContainer to this server component
+  // continue to use FontContainer as context provider for deeply nested children
+  /*
+    const validVariants = font?.variants.filter(
+    (variant): variant is NonNullable<typeof variant> => variant !== null
+  )
+  */
+
   return (
     <FontWrapper
       font={fontWithMetrics}
