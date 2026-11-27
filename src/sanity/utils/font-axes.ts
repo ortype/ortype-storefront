@@ -102,7 +102,9 @@ export function initialAxisValues(
       !axis.isAdjustable
         ? axis.min
         : mode === 'random'
-          ? axis.min + random() * (axis.max - axis.min)
+          ? axis.tag === 'ital'
+            ? clampAxisValue(axis, 0)
+            : axis.min + random() * (axis.max - axis.min)
           : mode === 'default'
             ? axis.defaultValue
             : axis.presetValue,

@@ -24,6 +24,7 @@ interface VideoValue {
 interface VideoProps {
   value?: VideoValue
   style: any
+  fitContainer?: boolean
 }
 
 const extractVideoId = (url: string): string | null => {
@@ -35,7 +36,11 @@ const extractVideoId = (url: string): string | null => {
   }
 }
 
-const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
+const Video: React.FC<VideoProps> = ({
+  value = {},
+  style,
+  fitContainer = false,
+}) => {
   const {
     url,
     caption,
@@ -49,6 +54,7 @@ const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
   const [videoId, setVideoId] = useState<string | null>(null)
   const [service, setService] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 })
   const isInView = useInView(containerRef)
   const { size, conversion } = useDimensions()
 
@@ -60,6 +66,20 @@ const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
     }
   }, [url])
 
+  useEffect(() => {
+    const container = containerRef.current
+    if (!fitContainer || !container) return
+
+    const observer = new ResizeObserver(([entry]) => {
+      setContainerSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      })
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [fitContainer, videoId, url])
+
   if (!url || !videoId) return null
 
   // Calculate aspect ratio with fallback to 16:9
@@ -69,8 +89,12 @@ const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
   // Page layout: 680x930 design units, 46px margin on each side
   // @TODO: pass down these values from Dimensions Context
   const pageMargin = 46
-  const contentWidth = (680 - pageMargin * 4) * conversion
-  const contentHeight = (930 - pageMargin * 4) * conversion
+  const contentWidth = fitContainer
+    ? containerSize.width
+    : (680 - pageMargin * 4) * conversion
+  const contentHeight = fitContainer
+    ? containerSize.height
+    : (930 - pageMargin * 4) * conversion
 
   let videoWidth: number
   let videoHeight: number
@@ -111,46 +135,62 @@ const Video: React.FC<VideoProps> = ({ value = {}, style }) => {
 
   return (
     <>
-      <Box ref={containerRef} mx='auto'>
-        {useNativePlayer ? (
-          <VimeoPlayerNative
-            videoId={videoId}
-            videoUrl={videoUrl}
-            poster={poster}
-            width={videoWidth}
-            height={videoHeight}
-            autoplay={isBackground}
-            loop={isBackground}
-            muted={isBackground}
-            controls={false}
-            isBackground={isBackground}
-          />
-        ) : (
-          <AspectRatio ratio={ratio} overflow='hidden'>
-            <Presence
-              present={true}
-              animationName={{
-                _open: 'fade-in',
-                _closed: 'fade-out',
-              }}
-              animationDuration='moderate'
-            >
-              <ReactPlayer
-                url={src}
-                volume={isBackground ? 0 : 1}
-                muted={isBackground}
-                playsinline
-                controls={!isBackground}
-                playing={isBackground && isInView}
-                loop={isBackground}
-                config={config}
-                width='100%'
-                height='100%'
-                style={style}
-              />
-            </Presence>
-          </AspectRatio>
-        )}
+      <Box
+        ref={containerRef}
+        mx='auto'
+        width={fitContainer ? '100%' : undefined}
+        height={fitContainer ? '100%' : undefined}
+        display={fitContainer ? 'flex' : undefined}
+        alignItems={fitContainer ? 'center' : undefined}
+        justifyContent={fitContainer ? 'center' : undefined}
+      >
+        <Box
+          display={fitContainer ? 'block' : 'contents'}
+          position={fitContainer ? 'relative' : undefined}
+          width={fitContainer ? `${videoWidth}px` : undefined}
+          height={fitContainer ? `${videoHeight}px` : undefined}
+          flexShrink={fitContainer ? 0 : undefined}
+        >
+          {useNativePlayer ? (
+            <VimeoPlayerNative
+              videoId={videoId}
+              videoUrl={videoUrl}
+              poster={poster}
+              width={videoWidth}
+              height={videoHeight}
+              autoplay={isBackground}
+              loop={isBackground}
+              muted={isBackground}
+              controls={false}
+              isBackground={isBackground}
+            />
+          ) : (
+            <AspectRatio ratio={ratio} overflow='hidden'>
+              <Presence
+                present={true}
+                animationName={{
+                  _open: 'fade-in',
+                  _closed: 'fade-out',
+                }}
+                animationDuration='moderate'
+              >
+                <ReactPlayer
+                  url={src}
+                  volume={isBackground ? 0 : 1}
+                  muted={isBackground}
+                  playsinline
+                  controls={!isBackground}
+                  playing={isBackground && isInView}
+                  loop={isBackground}
+                  config={config}
+                  width='100%'
+                  height='100%'
+                  style={style}
+                />
+              </Presence>
+            </AspectRatio>
+          )}
+        </Box>
       </Box>
       {caption && (
         <Box mt={4}>

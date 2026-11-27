@@ -111,7 +111,7 @@ export default function FontHeader({
       overflow={'hidden'}
       display={'flex'}
       h={'full'}
-      maxH={'calc(100vh - 10vh)'}
+      maxH={'calc(100vh - 20vh)'}
       flexDirection={'column'}
       justifyContent={'space-between'}
       p={'1rem'}
@@ -121,7 +121,6 @@ export default function FontHeader({
         inset={0}
         justifyContent={'center'}
         alignItems={'center'}
-        zIndex={1}
         className={'fit-box'}
         h={'full'}
       >
@@ -145,10 +144,12 @@ export default function FontHeader({
         <Heading
           ref={headingRef}
           as={'h2'}
+          zIndex={1}
+          // mixBlendMode='difference'
           css={{
             ...headingTextStyles,
             transition:
-              'opacity 0.3s ease-in-out, font-variation-settings 120ms ease-out, font-weight 120ms ease-out, font-stretch 120ms ease-out, font-style 120ms ease-out, font-size 120ms ease-out',
+              'opacity 0.3s ease-in-out, font-variation-settings 120ms ease-out, font-weight 120ms ease-out, font-stretch 120ms ease-out, font-style 120ms ease-out',
             _motionReduce: { transition: 'none' },
           }}
           opacity={isLoading || !ready ? 0 : 1}
@@ -173,15 +174,15 @@ export default function FontHeader({
         />
       </Flex>
       <Box
-        css={{
-          '& > div > div > div': {
-            position: 'inherit !important',
-          },
-        }}
-        p={'2rem'}
+        width='100%'
+        aspectRatio={video?.aspectRatio || 16 / 9}
+        minH={0}
+        flexShrink={1}
+        p={'1rem'}
         overflow={'hidden'}
       >
         <Video
+          fitContainer
           value={
             video
               ? {
@@ -204,7 +205,7 @@ export default function FontHeader({
           }
           style={{
             width: '100%',
-            height: 'auto',
+            height: '100%',
             objectFit: 'contain',
           }}
         />

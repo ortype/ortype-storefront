@@ -101,8 +101,7 @@ export default function AxisSliderToolbar({
                     flexDirection='row'
                     alignItems='center'
                     gap={1}
-                    pl={6}
-                    pr={2}
+                    px={6}
                     min={0}
                     max={1}
                     step={0.0001}

@@ -110,7 +110,8 @@ const Editable = ({
                 border: `none`,
                 width: `100%`,
                 display: `block`,
-                transition: 'font-variation-settings 0.2s ease-in-out',
+                transition:
+                  'font-variation-settings 120ms ease-out, font-weight 120ms ease-out, font-stretch 120ms ease-out, font-style 120ms ease-out',
                 [`&:focus`]: {
                   outline: `none`,
                 },

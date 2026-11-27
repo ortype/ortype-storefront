@@ -96,7 +96,9 @@ export default function TesterCanvas({
         <chakra.div
           ref={editorRef}
           role='textbox'
-          transition={'font-variation-settings 0.2s ease-in-out'}
+          transition={
+            'font-variation-settings 120ms ease-out, font-weight 120ms ease-out, font-stretch 120ms ease-out, font-style 120ms ease-out'
+          }
           aria-label='Editable font specimen'
           aria-multiline='true'
           contentEditable='plaintext-only'
@@ -109,8 +111,6 @@ export default function TesterCanvas({
           height='100%'
           width='100%'
           overflow='clip'
-          fontWeight='normal'
-          fontStyle='normal'
           whiteSpace='pre-wrap'
           overflowWrap='anywhere'
           outline='none'
