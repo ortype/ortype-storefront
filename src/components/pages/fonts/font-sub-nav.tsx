@@ -78,7 +78,7 @@ export default function FontSubNav({
                   onClick={(event) => navigate(event, SPECIMENS_ID)}
                   data-sanity={specimenEditAttribute(font._id)}
                 >
-                  {'Specimens'}
+                  {'Specimen'}
                 </a>
               </Button>
             )}

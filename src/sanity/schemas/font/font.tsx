@@ -8,8 +8,8 @@ import moduleTester from '@/sanity/schemas/font/modules/tester'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 // import productImage from '../productImage'
 import { orderRankField } from '@sanity/orderable-document-list'
-import variant from './variant'
 import fontSource from './font-source'
+import variant from './variant'
 
 // @TODO: Only allow creation via the API (not through the Studio UI)
 
@@ -143,7 +143,7 @@ export default defineType({
     // Specimens
     {
       name: 'specimens',
-      title: 'Specimens',
+      title: 'Specimen',
       type: 'array',
       description:
         'Consecutive pages form a spread (left, then right). Add an even number of book modules.',
