@@ -7,7 +7,7 @@ import { cssString } from '@/sanity/utils/font-files'
 import type { VariantDisplay } from '@/sanity/utils/resolve-variant-source'
 import type { Font } from '@/types'
 import { Box, Flex, Heading } from '@chakra-ui/react'
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useDimensions } from './contexts/dimensionsContext'
 import { useFontToolbarOwner } from './font-toolbar-context'
 import AxisSliderToolbar from './header/axis-slider-toolbar'
@@ -22,6 +22,7 @@ export interface FontHeaderProps {
 
 const MIN_FONT_PX = 24
 const MAX_FONT_PX = 660
+const AXIS_FIT_DEBOUNCE_MS = 200
 const headingTextStyles = {
   p: 0,
   textAlign: 'center',
@@ -64,28 +65,31 @@ export default function FontHeader({
   const styleKey = JSON.stringify(headingStyle)
   const ready = axisState.ready
 
-  useLayoutEffect(() => {
+  const fit = useCallback(() => {
     const box = sizerRef.current
     const h2 = headingRef.current
     const measurement = measurementRef.current
-    if (!box || !h2 || !measurement || !ready) return
+    if (!box || !h2 || !measurement) return
 
-    const fit = () => {
-      const avail = box.getBoundingClientRect()
-      let lo = MIN_FONT_PX
-      let hi = MAX_FONT_PX
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2)
-        measurement.style.fontSize = `${mid}px`
-        const rect = measurement.getBoundingClientRect()
-        if (rect.width > avail.width || rect.height > avail.height) {
-          hi = mid - 1
-        } else {
-          lo = mid
-        }
+    const avail = box.getBoundingClientRect()
+    let lo = MIN_FONT_PX
+    let hi = MAX_FONT_PX
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2)
+      measurement.style.fontSize = `${mid}px`
+      const rect = measurement.getBoundingClientRect()
+      if (rect.width > avail.width || rect.height > avail.height) {
+        hi = mid - 1
+      } else {
+        lo = mid
       }
-      h2.style.fontSize = `${lo}px`
     }
+    h2.style.fontSize = `${lo}px`
+  }, [])
+
+  useLayoutEffect(() => {
+    const box = sizerRef.current
+    if (!box || !ready) return
 
     let frame = 0
     const scheduleFit = () => {
@@ -99,7 +103,21 @@ export default function FontHeader({
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [ready, styleKey, title])
+  }, [ready, title, display.identity, fit])
+
+  useLayoutEffect(() => {
+    if (!ready) return
+
+    let frame = 0
+    const timeout = setTimeout(() => {
+      frame = requestAnimationFrame(fit)
+    }, AXIS_FIT_DEBOUNCE_MS)
+
+    return () => {
+      clearTimeout(timeout)
+      cancelAnimationFrame(frame)
+    }
+  }, [ready, styleKey, fit])
 
   return (
     <Box
