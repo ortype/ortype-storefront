@@ -5,14 +5,7 @@ import {
   useFloatingToolbarStyles,
 } from '@/components/ui/floating-toolbar'
 import { sliderSlotRecipe } from '@/theme/slot-recipes/slider'
-import {
-  Box,
-  Flex,
-  Portal,
-  Slider,
-  chakra,
-  useSlotRecipe,
-} from '@chakra-ui/react'
+import { Box, Flex, Portal, Slider, useSlotRecipe } from '@chakra-ui/react'
 import { AnimatePresence } from 'framer-motion'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +18,8 @@ type AxisSliderToolbarProps = Pick<
 > & {
   visible: boolean
   label: string
+  onInteractionStart: () => void
+  onValueChangeEnd: () => void
 }
 
 export default function AxisSliderToolbar({
@@ -32,7 +27,8 @@ export default function AxisSliderToolbar({
   label,
   sliderAxes,
   setPosition,
-  reset,
+  onInteractionStart,
+  onValueChangeEnd,
 }: AxisSliderToolbarProps) {
   const styles = useFloatingToolbarStyles()
   // Resolve the recipe directly so its custom variant stays type-inferred
@@ -106,9 +102,13 @@ export default function AxisSliderToolbar({
                     max={1}
                     step={0.0001}
                     value={[axis.position]}
-                    onValueChange={({ value }) =>
+                    onPointerDownCapture={onInteractionStart}
+                    onKeyDownCapture={onInteractionStart}
+                    onValueChange={({ value }) => {
+                      onInteractionStart()
                       setPosition(axis.tag, value[0])
-                    }
+                    }}
+                    onValueChangeEnd={onValueChangeEnd}
                     aria-label={[`${axis.label} (${axis.tag})`]}
                     getAriaValueText={() =>
                       `${axis.label}: ${formatter.format(axis.value)}`

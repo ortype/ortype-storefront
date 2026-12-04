@@ -22,7 +22,7 @@ export interface FontHeaderProps {
 
 const MIN_FONT_PX = 24
 const MAX_FONT_PX = 660
-const AXIS_FIT_DEBOUNCE_MS = 200
+const AXIS_FIT_RELEASE_DELAY_MS = 150
 const headingTextStyles = {
   p: 0,
   textAlign: 'center',
@@ -46,6 +46,8 @@ export default function FontHeader({
   const sizerRef = useRef<HTMLDivElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const measurementRef = useRef<HTMLSpanElement | null>(null)
+  const axisFitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const axisFitFrameRef = useRef<number | null>(null)
 
   const axisState = useFontAxisState(display, axisInitialization, title)
   const toolbarEnabled =
@@ -62,7 +64,6 @@ export default function FontHeader({
       ? { fontFamily: `${cssString(display.family)}, sans-serif` }
       : { fontFamily: 'sans-serif' }),
   }
-  const styleKey = JSON.stringify(headingStyle)
   const ready = axisState.ready
 
   const fit = useCallback(() => {
@@ -87,6 +88,30 @@ export default function FontHeader({
     h2.style.fontSize = `${lo}px`
   }, [])
 
+  const cancelAxisFit = useCallback(() => {
+    if (axisFitTimeoutRef.current !== null) {
+      clearTimeout(axisFitTimeoutRef.current)
+      axisFitTimeoutRef.current = null
+    }
+    if (axisFitFrameRef.current !== null) {
+      cancelAnimationFrame(axisFitFrameRef.current)
+      axisFitFrameRef.current = null
+    }
+  }, [])
+
+  const scheduleAxisFit = useCallback(() => {
+    cancelAxisFit()
+    if (!ready) return
+
+    axisFitTimeoutRef.current = setTimeout(() => {
+      axisFitTimeoutRef.current = null
+      axisFitFrameRef.current = requestAnimationFrame(() => {
+        axisFitFrameRef.current = null
+        fit()
+      })
+    }, AXIS_FIT_RELEASE_DELAY_MS)
+  }, [cancelAxisFit, ready, fit])
+
   useLayoutEffect(() => {
     const box = sizerRef.current
     if (!box || !ready) return
@@ -100,24 +125,11 @@ export default function FontHeader({
     observer.observe(box)
     scheduleFit()
     return () => {
+      cancelAxisFit()
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [ready, title, display.identity, fit])
-
-  useLayoutEffect(() => {
-    if (!ready) return
-
-    let frame = 0
-    const timeout = setTimeout(() => {
-      frame = requestAnimationFrame(fit)
-    }, AXIS_FIT_DEBOUNCE_MS)
-
-    return () => {
-      clearTimeout(timeout)
-      cancelAnimationFrame(frame)
-    }
-  }, [ready, styleKey, fit])
+  }, [ready, title, display.identity, fit, cancelAxisFit])
 
   return (
     <Box
@@ -189,6 +201,8 @@ export default function FontHeader({
           sliderAxes={axisState.sliderAxes}
           setPosition={axisState.setPosition}
           reset={axisState.reset}
+          onInteractionStart={cancelAxisFit}
+          onValueChangeEnd={scheduleAxisFit}
         />
       </Flex>
       <Box
