@@ -7,6 +7,8 @@ import {
 } from 'next-sanity'
 import type {
   FontQueryResult,
+  FontSourceInspectionQueryResult,
+  FontSourceFeatureCatalogQueryResult,
   HomePageQueryResult,
   VisibleFontsQueryResult,
 } from 'sanity.types'
@@ -81,6 +83,19 @@ type RawStyleGroup = NonNullable<RawFont['styleGroups']>[number]
 type RawStyleGroupVariant = NonNullable<RawStyleGroup['variants']>[number]
 
 export type FontSource = NonNullable<RawFont['sources']>[number]
+export type FontInspection = NonNullable<
+  NonNullable<
+    NonNullable<FontSourceInspectionQueryResult>['source']
+  >['inspection']
+>
+export type FontInspectionDescriptor = NonNullable<
+  FontInspection['glyphData']
+>
+export type FontFeatureCatalog = NonNullable<
+  NonNullable<
+    NonNullable<FontSourceFeatureCatalogQueryResult>['source']
+  >['catalog']
+>
 export type VariationAxis = NonNullable<FontSource['variationAxes']>[number]
 export type FontVariant = NonNullable<RawFont['variants']>[number]
 export type Metafield = NonNullable<RawFont['metafields']>[number]

@@ -1,10 +1,12 @@
 import { defineArrayMember, defineField } from 'sanity'
+import fontSourceInspection from './font-source-inspection'
 
 export default defineArrayMember({
   name: 'fontSource',
   title: 'Font source',
   type: 'object',
   fields: [
+    fontSourceInspection,
     defineField({
       name: 'sourcePath',
       title: 'Source identity path',

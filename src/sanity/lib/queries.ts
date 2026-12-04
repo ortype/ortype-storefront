@@ -177,7 +177,68 @@ export const uiLabelsQuery = defineQuery(`
 }
 `)
 
-// Raw source data only. Variant-driven display resolution is a separate migration.
+// Descriptors are metadata, not proof that a remote file is currently reachable.
+const inspectionCurrent = `
+  missing != true &&
+  defined(sync.fingerprint) &&
+  inspection.sourceFingerprint == sync.fingerprint &&
+  inspection.extractorSchemaVersion == 3 &&
+  inspection.extractorSerializerVersion == 1 &&
+  inspection.parserVersion == "2.0.0" &&
+  inspection.projectionVersion == 1 &&
+  inspection.profile == "glyphs-and-direct-input-hints-v1" &&
+  inspection.measurementScope == "default-instance" &&
+  inspection.glyphData.schemaVersion == 1 &&
+  inspection.inputHints.schemaVersion == 1 &&
+  inspection.glyphData.byteLength > 0 &&
+  inspection.inputHints.byteLength > 0 &&
+  length(inspection.glyphData.sha256) == 64 &&
+  length(inspection.inputHints.sha256) == 64 &&
+  inspection.glyphData.path == "/font-data/" + _key + "/glyphs-" + inspection.glyphData.sha256 + ".json" &&
+  inspection.inputHints.path == "/font-data/" + _key + "/inputs-" + inspection.inputHints.sha256 + ".json"
+`
+const inspectionStatus = `
+  select(
+    missing == true || !defined(inspection) => "unavailable",
+    defined(inspection.sourceFingerprint) && inspection.sourceFingerprint != sync.fingerprint => "stale",
+    (${inspectionCurrent}) => "current",
+    "unsupported-or-incomplete"
+  )
+`
+const inspectionDescriptorFields = `path, sha256, schemaVersion, byteLength`
+
+export const fontSourceInspectionQuery = defineQuery(`
+*[_type == "font" && _id == $fontId && !(_id in path("drafts.**"))][0] {
+  _id, uid,
+  "source": select(count(sources[_key == $sourceKey]) == 1 => sources[_key == $sourceKey][0] {
+    _key,
+    "status": ${inspectionStatus},
+    "inspection": select((${inspectionCurrent}) => inspection {
+      sourceFingerprint, parserVersion, extractorSchemaVersion,
+      extractorSerializerVersion, projectionVersion, profile, measurementScope,
+      inventory, metrics, measurementSemantics, capabilities,
+      defaultCoordinates[]{tag, value},
+      glyphData{${inspectionDescriptorFields}},
+      inputHints{${inspectionDescriptorFields}}
+    })
+  })
+}`)
+
+export const fontSourceFeatureCatalogQuery = defineQuery(`
+*[_type == "font" && _id == $fontId && !(_id in path("drafts.**"))][0] {
+  _id, uid,
+  "source": select(count(sources[_key == $sourceKey]) == 1 => sources[_key == $sourceKey][0] {
+    _key,
+    "status": ${inspectionStatus},
+    "catalog": select((${inspectionCurrent}) => inspection {
+      sourceFingerprint, projectionVersion, profile,
+      features[]{_key, tag, fontLabel, labelStatus, tables},
+      inputHints{${inspectionDescriptorFields}}
+    })
+  })
+}`)
+
+// Small discovery metadata only; detailed extraction has dedicated queries.
 const fontSourceFields = `
   _key,
   sourcePath,
@@ -190,7 +251,11 @@ const fontSourceFields = `
   metafields[]{key, value},
   features[]{tag, name, css},
   languages[]{html, name, ot},
-  sync{fingerprint, serializerVersion, fileModifiedAt, syncedAt}
+  sync{fingerprint, serializerVersion, fileModifiedAt, syncedAt},
+  inspection{
+    sourceFingerprint, extractorSchemaVersion, projectionVersion,
+    inventory{glyphCount, encodedGlyphCount, unencodedGlyphCount}
+  }
 `
 
 const fontFields = `
