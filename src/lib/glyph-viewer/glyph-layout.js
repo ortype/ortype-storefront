@@ -10,7 +10,7 @@ export function glyphLayout({
   const unitsPerEm = guides?.unitsPerEm
   if (
     ![frameHeight, ascender, descender, unitsPerEm, x0].every(
-      Number.isFinite,
+      Number.isFinite
     ) ||
     frameHeight <= 0 ||
     unitsPerEm <= 0 ||

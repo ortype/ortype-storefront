@@ -22,9 +22,10 @@ import fontPageBody from './src/sanity/schemas/font/blocks/body'
 import fontModuleBook from './src/sanity/schemas/font/modules/book'
 import fontModuleContent from './src/sanity/schemas/font/modules/content'
 import fontModuleFeatures from './src/sanity/schemas/font/modules/features'
+import fontModuleGlyphViewer from './src/sanity/schemas/font/modules/glyph-viewer'
 import fontModuleInfo from './src/sanity/schemas/font/modules/info'
-import fontModuleStyles from './src/sanity/schemas/font/modules/styles'
 import fontModuleSectionLink from './src/sanity/schemas/font/modules/section-link'
+import fontModuleStyles from './src/sanity/schemas/font/modules/styles'
 import fontModuleTester from './src/sanity/schemas/font/modules/tester'
 import fontModuleVideo from './src/sanity/schemas/font/modules/video'
 import pageType from './src/sanity/schemas/page'
@@ -59,6 +60,7 @@ export default defineConfig({
       fontModuleStyles,
       fontModuleSectionLink,
       fontModuleTester,
+      fontModuleGlyphViewer,
       fontModuleContent,
       fontModuleVideo,
       fontPageBody,

@@ -1,6 +1,7 @@
 import moduleBook from '@/sanity/schemas/font/modules/book'
 import moduleContent from '@/sanity/schemas/font/modules/content'
 import moduleFeatures from '@/sanity/schemas/font/modules/features'
+import moduleGlyphViewer from '@/sanity/schemas/font/modules/glyph-viewer'
 import moduleInfo from '@/sanity/schemas/font/modules/info'
 import moduleSectionLink from '@/sanity/schemas/font/modules/section-link'
 import moduleStyles from '@/sanity/schemas/font/modules/styles'
@@ -75,6 +76,7 @@ export default defineType({
       type: 'object',
       name: 'badge',
       group: 'presentation',
+      options: { collapsible: true, collapsed: true },
       fields: [
         defineArrayMember({
           type: 'string',
@@ -139,6 +141,7 @@ export default defineType({
       name: 'headerVideo',
       title: 'Header Video',
       group: 'presentation',
+      options: { collapsible: true, collapsed: true },
     }),
     // Specimens
     {
@@ -198,6 +201,10 @@ export default defineType({
         defineArrayMember({
           type: moduleTester.name,
           name: 'tester',
+        }),
+        defineArrayMember({
+          type: moduleGlyphViewer.name,
+          name: 'glyphViewer',
         }),
       ],
       group: 'presentation',

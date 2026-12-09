@@ -12,18 +12,18 @@ export function createFontGuides(metrics = {}) {
   const basis = typoValid
     ? 'os/2-typo'
     : hheaValid
-    ? 'hhea-fallback'
-    : 'unavailable'
+      ? 'hhea-fallback'
+      : 'unavailable'
   const ascender = typoValid
     ? metrics.typoAscender
     : hheaValid
-    ? metrics.ascender
-    : null
+      ? metrics.ascender
+      : null
   const descender = typoValid
     ? metrics.typoDescender
     : hheaValid
-    ? metrics.descender
-    : null
+      ? metrics.descender
+      : null
   return {
     unitsPerEm: finite(metrics.unitsPerEm),
     basis,

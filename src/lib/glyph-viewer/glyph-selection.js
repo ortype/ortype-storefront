@@ -37,13 +37,13 @@ export function selectGlyph({ source, glyphPayload, selection }) {
   requireFontData(
     selection?.sourceFingerprint === glyphPayload.sourceFingerprint,
     'Glyph selection belongs to a different source snapshot',
-    'stale-selection',
+    'stale-selection'
   )
   const glyph = glyphPayload.glyphs[selection.glyphId]
   requireFontData(
     Number.isInteger(selection.glyphId) && glyph?.id === selection.glyphId,
     'Glyph selection does not exist',
-    'invalid-selection',
+    'invalid-selection'
   )
   const cp = selection.codePoint ?? null
   const selector = selection.variationSelector ?? null
@@ -55,17 +55,17 @@ export function selectGlyph({ source, glyphPayload, selection }) {
           (entry) =>
             entry.codePoint === cp &&
             entry.variationSelector === selector &&
-            entry.glyphId === glyph.id,
+            entry.glyphId === glyph.id
         )
   requireFontData(
     (selector === null || sequence) &&
       (cp === null ||
         (isUnicodeScalar(cp) && (sequence || glyph.codePoints.includes(cp)))),
     'Selected character is not an actual encoding of this glyph',
-    'invalid-selection',
+    'invalid-selection'
   )
   const metadata = cp === null ? null : unicodeMetadata(cp)
-  const copyText = metadata ? sequence?.text ?? metadata.character : null
+  const copyText = metadata ? (sequence?.text ?? metadata.character) : null
   return {
     identity: fontViewIdentity(source, glyphPayload),
     selection: {
@@ -85,7 +85,8 @@ export function selectGlyph({ source, glyphPayload, selection }) {
             .join(''),
           htmlHex: [...copyText]
             .map(
-              (char) => `&#x${char.codePointAt(0).toString(16).toUpperCase()};`,
+              (char) =>
+                `&#x${char.codePointAt(0).toString(16).toUpperCase()};`
             )
             .join(''),
         }
@@ -96,7 +97,7 @@ export function selectGlyph({ source, glyphPayload, selection }) {
       ...glyphFlags(glyph),
       encodings: glyph.codePoints.map(unicodeMetadata),
       variationEncodings: variations.sequences.filter(
-        (entry) => entry.glyphId === glyph.id,
+        (entry) => entry.glyphId === glyph.id
       ),
       measurements: glyphMeasurements(glyph),
     },

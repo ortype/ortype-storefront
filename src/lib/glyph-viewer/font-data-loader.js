@@ -15,10 +15,12 @@ export function fontDataUrl({ apiOrigin, source, kind = 'glyphs' }) {
   } catch {
     throw new FontDataError(
       'invalid-origin',
-      'An explicit API origin is required',
+      'An explicit API origin is required'
     )
   }
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(
+    origin.hostname
+  )
   requireFontData(
     (origin.protocol === 'https:' ||
       (loopback && origin.protocol === 'http:')) &&
@@ -28,7 +30,7 @@ export function fontDataUrl({ apiOrigin, source, kind = 'glyphs' }) {
       !origin.hash &&
       origin.pathname === '/',
     'API origin must be HTTPS (HTTP allowed only on loopback)',
-    'invalid-origin',
+    'invalid-origin'
   )
   return new URL(descriptor.path, origin.origin).href
 }
@@ -46,12 +48,12 @@ export async function loadFontData({
   requireFontData(
     typeof fetchImpl === 'function',
     'Fetch API is unavailable',
-    'unsupported-runtime',
+    'unsupported-runtime'
   )
   requireFontData(
     cryptoImpl?.subtle,
     'Web Crypto is unavailable',
-    'unsupported-runtime',
+    'unsupported-runtime'
   )
   signal?.throwIfAborted()
   let response
@@ -66,19 +68,22 @@ export async function loadFontData({
     signal?.throwIfAborted()
     throw new FontDataError(
       'network',
-      `Font data request failed: ${error.message}`,
+      `Font data request failed: ${error.message}`
     )
   }
   if (!response.ok) {
     await response.body?.cancel()
     throw new FontDataError(
       response.status === 404 ? 'not-found' : 'http',
-      `Font data request returned HTTP ${response.status}`,
+      `Font data request returned HTTP ${response.status}`
     )
   }
   if (
-    response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
-    'application/json'
+    response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase() !== 'application/json'
   ) {
     await response.body?.cancel()
     throw new FontDataError('invalid-content-type', 'Expected JSON font data')
@@ -88,13 +93,13 @@ export async function loadFontData({
     await response.body?.cancel()
     throw new FontDataError(
       'size-mismatch',
-      'Font data exceeds expected byte length',
+      'Font data exceeds expected byte length'
     )
   }
   requireFontData(
     response.body?.getReader,
     'Readable response body is required',
-    'unsupported-runtime',
+    'unsupported-runtime'
   )
   const reader = response.body.getReader()
   const bytes = new Uint8Array(descriptor.byteLength)
@@ -107,7 +112,7 @@ export async function loadFontData({
       requireFontData(
         length + value.byteLength <= bytes.length,
         'Font data exceeds expected byte length',
-        'size-mismatch',
+        'size-mismatch'
       )
       bytes.set(value, length)
       length += value.byteLength
@@ -118,7 +123,7 @@ export async function loadFontData({
     if (error instanceof FontDataError) throw error
     throw new FontDataError(
       'network',
-      `Font data stream failed: ${error.message}`,
+      `Font data stream failed: ${error.message}`
     )
   } finally {
     reader.releaseLock()
@@ -126,25 +131,25 @@ export async function loadFontData({
   requireFontData(
     length === descriptor.byteLength,
     'Font data byte length mismatch',
-    'size-mismatch',
+    'size-mismatch'
   )
   signal?.throwIfAborted()
   const digest = new Uint8Array(
-    await cryptoImpl.subtle.digest('SHA-256', bytes),
+    await cryptoImpl.subtle.digest('SHA-256', bytes)
   )
   const sha256 = Array.from(digest, (byte) =>
-    byte.toString(16).padStart(2, '0'),
+    byte.toString(16).padStart(2, '0')
   ).join('')
   requireFontData(
     sha256 === descriptor.sha256,
     'Font data SHA-256 mismatch',
-    'digest-mismatch',
+    'digest-mismatch'
   )
   signal?.throwIfAborted()
   let payload
   try {
     payload = JSON.parse(
-      new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+      new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     )
   } catch {
     throw new FontDataError('invalid-json', 'Invalid UTF-8 JSON font data')

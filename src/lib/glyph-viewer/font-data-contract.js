@@ -36,7 +36,7 @@ function validateVersions(value) {
     requireFontData(
       value?.[key] === expected,
       `Unsupported font-data ${key}`,
-      'unsupported-version',
+      'unsupported-version'
     )
 }
 
@@ -49,7 +49,7 @@ export function sourceCoordinates(source) {
       tag(coordinate?.tag) &&
         Number.isFinite(coordinate.value) &&
         !Object.hasOwn(result, coordinate.tag),
-      'Invalid or duplicate default coordinate',
+      'Invalid or duplicate default coordinate'
     )
     Object.defineProperty(result, coordinate.tag, {
       value: coordinate.value,
@@ -66,18 +66,18 @@ export function validateSource(source) {
       inspection &&
       source.missing !== true &&
       fingerprintPattern.test(inspection.sourceFingerprint),
-    'Missing or invalid source identity',
+    'Missing or invalid source identity'
   )
   requireFontData(
     source.sync?.fingerprint == null ||
       source.sync.fingerprint === inspection.sourceFingerprint,
     'Source inspection fingerprint is stale',
-    'stale-source',
+    'stale-source'
   )
   validateVersions(inspection)
   requireFontData(
     inspection.measurementScope === 'default-instance',
-    'Unsupported measurement scope',
+    'Unsupported measurement scope'
   )
   const metrics = inspection.metrics
   requireFontData(
@@ -92,7 +92,7 @@ export function validateSource(source) {
         'capHeight',
         'xHeight',
       ].every((key) => finiteOrNull(metrics[key])),
-    'Invalid source metrics',
+    'Invalid source metrics'
   )
   requireFontData(
     inspection.inventory &&
@@ -105,7 +105,7 @@ export function validateSource(source) {
       ].every((key) => index(inspection.inventory[key])) &&
       inspection.capabilities &&
       inspection.measurementSemantics,
-    'Missing source inventory/capabilities/measurement semantics',
+    'Missing source inventory/capabilities/measurement semantics'
   )
   sourceCoordinates(source)
   return source
@@ -113,7 +113,10 @@ export function validateSource(source) {
 
 export function validateDescriptor(source, kind) {
   validateSource(source)
-  requireFontData(['glyphs', 'inputs'].includes(kind), 'Invalid artifact kind')
+  requireFontData(
+    ['glyphs', 'inputs'].includes(kind),
+    'Invalid artifact kind'
+  )
   const descriptor =
     source.inspection[kind === 'glyphs' ? 'glyphData' : 'inputHints']
   requireFontData(
@@ -125,7 +128,7 @@ export function validateDescriptor(source, kind) {
       descriptor.path ===
         `/font-data/${source._key}/${kind}-${descriptor.sha256}.json`,
     'Invalid font-data descriptor',
-    'invalid-descriptor',
+    'invalid-descriptor'
   )
   return descriptor
 }
@@ -144,7 +147,7 @@ function validateGlyphs(payload, source) {
   requireFontData(
     payload.coordinateSystem === 'font-units-y-up' &&
       payload.measurementScope === source.inspection.measurementScope,
-    'Incompatible coordinate system or measurement scope',
+    'Incompatible coordinate system or measurement scope'
   )
   const coordinates = sourceCoordinates(source)
   requireFontData(
@@ -152,28 +155,28 @@ function validateGlyphs(payload, source) {
       Object.keys(coordinates).length ===
         Object.keys(payload.measurementCoordinates).length &&
       Object.entries(coordinates).every(
-        ([key, value]) => payload.measurementCoordinates[key] === value,
+        ([key, value]) => payload.measurementCoordinates[key] === value
       ),
     'Measurement coordinates do not match the source',
-    'stale-source',
+    'stale-source'
   )
   const semantics = source.inspection.measurementSemantics
   requireFontData(
     payload.measurementSemantics &&
       Object.entries(semantics).every(
-        ([key, value]) => payload.measurementSemantics[key] === value,
+        ([key, value]) => payload.measurementSemantics[key] === value
       ) &&
       semantics.leftSideBearing === 'hmtx' &&
       semantics.boundingBox ===
         'tight-ink-bounds-null-for-empty-or-unavailable' &&
       semantics.metricRightSideBearing ===
         'advanceWidth-minus-hmtx-lsb-minus-stored-width',
-    'Unsupported or mismatched measurement semantics',
+    'Unsupported or mismatched measurement semantics'
   )
   requireFontData(
     Array.isArray(payload.glyphs) &&
       payload.glyphs.length === source.inspection.inventory.glyphCount,
-    'Glyph inventory mismatch',
+    'Glyph inventory mismatch'
   )
   const codePoints = new Set()
   let encoded = 0
@@ -197,7 +200,7 @@ function validateGlyphs(payload, source) {
           'rightSideBearing',
           'metricRightSideBearing',
         ].every((key) => finiteOrNull(glyph[key])),
-      `Invalid glyph record ${id}`,
+      `Invalid glyph record ${id}`
     )
     requireFontData(
       glyph.hasOutline ||
@@ -209,12 +212,12 @@ function validateGlyphs(payload, source) {
           glyph.inkRightSpace,
           glyph.metricRightSideBearing,
         ].every((value) => value === null),
-      `Empty glyph has outline geometry: ${id}`,
+      `Empty glyph has outline geometry: ${id}`
     )
     for (const cp of glyph.codePoints) {
       requireFontData(
         isUnicodeScalar(cp) && !codePoints.has(cp),
-        'Invalid or duplicate cmap mapping',
+        'Invalid or duplicate cmap mapping'
       )
       codePoints.add(cp)
     }
@@ -228,13 +231,13 @@ function validateGlyphs(payload, source) {
       payload.glyphs.length - encoded === inventory.unencodedGlyphCount &&
       multi === inventory.multiUnicodeGlyphCount &&
       unnamed === inventory.unnamedGlyphCount,
-    'Glyph inventory counts do not match source',
+    'Glyph inventory counts do not match source'
   )
   requireFontData(
     payload.variationSelectors === null ||
       (typeof payload.variationSelectors === 'object' &&
         payload.variationSelectors),
-    'Missing or invalid variation-selector evidence',
+    'Missing or invalid variation-selector evidence'
   )
 }
 
@@ -243,7 +246,7 @@ function validateInputs(payload) {
     Array.isArray(payload.records) &&
       Array.isArray(payload.contexts) &&
       Array.isArray(payload.inputHints),
-    'Invalid input-hints payload',
+    'Invalid input-hints payload'
   )
   const records = new Map()
   for (const record of payload.records) {
@@ -253,7 +256,7 @@ function validateInputs(payload) {
         index(record.index) &&
         tag(record.tag) &&
         !records.has(key),
-      'Invalid feature record',
+      'Invalid feature record'
     )
     records.set(key, record.tag)
   }
@@ -266,11 +269,11 @@ function validateInputs(payload) {
         typeof context.isDefaultLanguageSystem === 'boolean' &&
         Array.isArray(context.featureIndexes) &&
         context.featureIndexes.every((i) =>
-          records.has(`${context.table}:${i}`),
+          records.has(`${context.table}:${i}`)
         ) &&
         (context.requiredFeatureIndex === null ||
           records.has(`${context.table}:${context.requiredFeatureIndex}`)),
-      'Invalid feature context',
+      'Invalid feature context'
     )
   }
   for (const hint of payload.inputHints) {
@@ -286,11 +289,11 @@ function validateInputs(payload) {
           (text) =>
             typeof text === 'string' &&
             text.length > 0 &&
-            [...text].every((cp) => isUnicodeScalar(cp.codePointAt(0))),
+            [...text].every((cp) => isUnicodeScalar(cp.codePointAt(0)))
         ) &&
         Array.isArray(hint.reasons) &&
         hint.reasons.every((reason) => typeof reason === 'string'),
-      'Invalid direct-input hint',
+      'Invalid direct-input hint'
     )
   }
 }
@@ -300,14 +303,14 @@ export function validateFontPayload(payload, source, kind = 'glyphs') {
   requireFontData(
     payload?.schemaVersion === 1,
     'Unsupported payload schema',
-    'unsupported-version',
+    'unsupported-version'
   )
   validateVersions(payload)
   requireFontData(
     payload.sourceKey === source._key &&
       payload.sourceFingerprint === source.inspection.sourceFingerprint,
     'Payload source identity does not match',
-    'stale-source',
+    'stale-source'
   )
   if (kind === 'glyphs') validateGlyphs(payload, source)
   else validateInputs(payload)

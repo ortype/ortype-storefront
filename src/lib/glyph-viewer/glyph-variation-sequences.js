@@ -6,8 +6,8 @@ export function glyphVariationSequences(payload) {
     return { status: 'absent', sequences: [], diagnostics: [] }
   const scalars = new Map(
     payload.glyphs.flatMap((glyph) =>
-      glyph.codePoints.map((cp) => [cp, glyph.id]),
-    ),
+      glyph.codePoints.map((cp) => [cp, glyph.id])
+    )
   )
   const sequences = []
   const diagnostics = []
@@ -21,7 +21,7 @@ export function glyphVariationSequences(payload) {
         glyphId >= 0 &&
         glyphId < payload.glyphs.length &&
         !seen.has(`${cp}:${selector}`),
-      'Invalid or duplicate variation-selector mapping',
+      'Invalid or duplicate variation-selector mapping'
     )
     seen.add(`${cp}:${selector}`)
     sequences.push({
@@ -39,12 +39,12 @@ export function glyphVariationSequences(payload) {
         Number.isInteger(selector) &&
         record &&
         (record.defaultUVS || record.nonDefaultUVS),
-      'Unsupported variation-selector record',
+      'Unsupported variation-selector record'
     )
     if (record.defaultUVS) {
       requireFontData(
         Array.isArray(record.defaultUVS.ranges),
-        'Invalid default UVS ranges',
+        'Invalid default UVS ranges'
       )
       for (const range of record.defaultUVS.ranges) {
         requireFontData(
@@ -53,7 +53,7 @@ export function glyphVariationSequences(payload) {
             range.additionalCount >= 0 &&
             range.additionalCount <= 255 &&
             isUnicodeScalar(range.startUnicodeValue + range.additionalCount),
-          'Invalid default UVS range',
+          'Invalid default UVS range'
         )
         for (
           let cp = range.startUnicodeValue;
@@ -75,7 +75,7 @@ export function glyphVariationSequences(payload) {
       const mappings = record.nonDefaultUVS.uvsMappings
       requireFontData(
         mappings && typeof mappings === 'object',
-        'Invalid non-default UVS mappings',
+        'Invalid non-default UVS mappings'
       )
       for (const [cp, mapping] of Object.entries(mappings))
         add(Number(cp), selector, mapping?.glyphID, 'non-default')
@@ -83,7 +83,7 @@ export function glyphVariationSequences(payload) {
   }
   sequences.sort(
     (a, b) =>
-      a.codePoint - b.codePoint || a.variationSelector - b.variationSelector,
+      a.codePoint - b.codePoint || a.variationSelector - b.variationSelector
   )
   return {
     status: diagnostics.length ? 'partial' : 'parsed',

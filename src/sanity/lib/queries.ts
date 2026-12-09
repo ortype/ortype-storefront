@@ -252,9 +252,11 @@ const fontSourceFields = `
   features[]{tag, name, css},
   languages[]{html, name, ot},
   sync{fingerprint, serializerVersion, fileModifiedAt, syncedAt},
-  inspection{
-    sourceFingerprint, extractorSchemaVersion, projectionVersion,
-    inventory{glyphCount, encodedGlyphCount, unencodedGlyphCount}
+  inspection {sourceFingerprint, parserVersion, extractorSchemaVersion, 
+    extractorSerializerVersion, projectionVersion, profile, measurementScope, 
+    inventory, metrics, measurementSemantics, capabilities, 
+    defaultCoordinates[]{tag,value}, 
+    glyphData{path,sha256,schemaVersion,byteLength} 
   }
 `
 

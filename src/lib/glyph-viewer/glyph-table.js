@@ -43,7 +43,7 @@ export function createGlyphTable({ source, glyphPayload }) {
         ...unicodeMetadata(cp),
         glyphId: glyph.id,
         glyphName: glyph.name,
-      })),
+      }))
     )
     .sort((a, b) => a.codePoint - b.codePoint)
   const grouped = new Map()
@@ -77,8 +77,9 @@ export function createGlyphTable({ source, glyphPayload }) {
     counts: {
       glyphCount: glyphPayload.glyphs.length,
       characterCount: entries.length,
-      distinctEncodedGlyphCount: new Set(entries.map((entry) => entry.glyphId))
-        .size,
+      distinctEncodedGlyphCount: new Set(
+        entries.map((entry) => entry.glyphId)
+      ).size,
       unencodedGlyphCount: unencoded.length,
     },
     groups,
