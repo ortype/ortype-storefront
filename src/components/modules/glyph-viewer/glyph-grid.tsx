@@ -101,10 +101,11 @@ export default function GlyphGrid({
     >
       {table.groups.map((group) => (
         <Box key={group.block} as='section' mb={12}>
-          {/*<Box as='h3' mb={5} fontSize='xs' fontWeight='normal'>
-            {group.block} — {group.characterCount} characters /{' '}
-            {group.distinctGlyphCount} glyphs
-          </Box>*/}
+          <Box as='h3' mb={5} fontSize='2xs' fontWeight='normal'>
+            {group.block}{' '}
+            {/*— {group.characterCount} characters /{' '}
+            {group.distinctGlyphCount} glyphs*/}
+          </Box>
 
           <Box data-glyph-grid=''>
             {group.entries.map((entry) => {
