@@ -15,6 +15,10 @@ export type GlyphViewerModuleValue = Extract<
   FontModule,
   { _type: 'glyphViewer' | 'module.glyphViewer' }
 >
+export type FontFeaturesModuleValue = Extract<
+  FontModule,
+  { _type: 'fontFeatures' | 'module.fontFeatures' }
+>
 export type SectionLinkModule = Extract<
   FontModule,
   { _type: 'sectionLink' | 'module.sectionLink' }
@@ -28,6 +32,7 @@ const pageTypes = new Set([
   'feature',
   'features',
   'tester',
+  'fontFeatures',
   'glyphViewer',
 ])
 

@@ -104,6 +104,16 @@ export const postAndMoreStoriesQuery = defineQuery(`{
   }
 }`)
 
+// The Studio picker will use this only to resolve a reference.
+// It reads the catalog from the font document’s existing sources[]
+export const fontFeatureVariantQuery = defineQuery(`
+*[_type == "fontVariant" && _id == $variantId][0] {
+  _id,
+  parentUid,
+  sourceKey
+}
+`)
+
 // @TODO: move type/interface exports from queries.ts to /types
 export interface Author {
   name?: string
@@ -256,7 +266,8 @@ const fontSourceFields = `
     extractorSerializerVersion, projectionVersion, profile, measurementScope, 
     inventory, metrics, measurementSemantics, capabilities, 
     defaultCoordinates[]{tag,value}, 
-    glyphData{path,sha256,schemaVersion,byteLength} 
+    glyphData{path,sha256,schemaVersion,byteLength},
+    features[]{_key, tag, fontLabel, labelStatus, tables}
   }
 `
 
@@ -274,7 +285,16 @@ const fontFields = `
   metafields[]{key, value},
   defaultVariant->{_id, optionName, parentUid, sourceKey, metafields[]{key, value}},
   modules[]{
-    ..., 
+    ...,
+    _type in ["fontFeatures", "module.fontFeatures"] => {
+      "resolvedVariant": defaultVariant->{
+        _id,
+        optionName,
+        parentUid,
+        sourceKey,
+        metafields[]{key, value}
+      }
+    },  
     book->{variantId, snapshots},
     tester->{defaultVariant->{_id, optionName}, defaultText},
     body[]{
@@ -504,6 +524,15 @@ export const fontQuery = defineQuery(`{
     },
     modules[]{
       ..., 
+      _type in ["fontFeatures", "module.fontFeatures"] => {
+        "resolvedVariant": defaultVariant->{
+          _id,
+          optionName,
+          parentUid,
+          sourceKey,
+          metafields[]{key, value}
+        }
+      },  
       _type == "content" => {
         body[]{
           ...,

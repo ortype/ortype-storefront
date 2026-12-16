@@ -1,10 +1,12 @@
 'use client'
 
+import FontFeaturesModule from '@/components/modules/font-features'
 import GlyphViewerModule from '@/components/modules/glyph-viewer'
 import TesterModule from '@/components/modules/Tester'
 import { useMemo } from 'react'
 import { SpreadStateProvider } from './contexts/spreadStateContext'
 import type {
+  FontFeaturesModuleValue,
   FontModule,
   FontSection,
   GlyphViewerModuleValue,
@@ -20,6 +22,12 @@ function isGlyphViewer(entry: FontModule): entry is GlyphViewerModuleValue {
   return entry._type === 'glyphViewer' || entry._type === 'module.glyphViewer'
 }
 
+function isFontFeatures(entry: FontModule): entry is FontFeaturesModuleValue {
+  return (
+    entry._type === 'fontFeatures' || entry._type === 'module.fontFeatures'
+  )
+}
+
 export default function FontModulesLayout({
   modules,
   sections,
@@ -33,11 +41,14 @@ export default function FontModulesLayout({
     const result: Array<
       | { kind: 'tester'; module: TesterModuleValue; key: string }
       | { kind: 'glyphViewer'; module: GlyphViewerModuleValue; key: string }
+      | { kind: 'fontFeatures'; module: FontFeaturesModuleValue; key: string }
       | { kind: 'legacy'; modules: FontModule[]; key: string }
     > = []
     for (const entry of modules) {
       if (isTester(entry)) {
         result.push({ kind: 'tester', module: entry, key: entry._key })
+      } else if (isFontFeatures(entry)) {
+        result.push({ kind: 'fontFeatures', module: entry, key: entry._key })
       } else if (isGlyphViewer(entry)) {
         result.push({ kind: 'glyphViewer', module: entry, key: entry._key })
       } else {
@@ -55,6 +66,15 @@ export default function FontModulesLayout({
       {runs.map((run) =>
         run.kind === 'tester' ? (
           <TesterModule
+            key={run.key}
+            value={run.module}
+            section={sections.find(
+              (section) => section.targetKey === run.key
+            )}
+            isDraftMode={isDraftMode}
+          />
+        ) : run.kind === 'fontFeatures' ? (
+          <FontFeaturesModule
             key={run.key}
             value={run.module}
             section={sections.find(

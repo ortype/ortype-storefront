@@ -1,6 +1,7 @@
 import moduleBook from '@/sanity/schemas/font/modules/book'
 import moduleContent from '@/sanity/schemas/font/modules/content'
 import moduleFeatures from '@/sanity/schemas/font/modules/features'
+import moduleFontFeatures from '@/sanity/schemas/font/modules/font-features'
 import moduleGlyphViewer from '@/sanity/schemas/font/modules/glyph-viewer'
 import moduleInfo from '@/sanity/schemas/font/modules/info'
 import moduleSectionLink from '@/sanity/schemas/font/modules/section-link'
@@ -205,6 +206,10 @@ export default defineType({
         defineArrayMember({
           type: moduleGlyphViewer.name,
           name: 'glyphViewer',
+        }),
+        defineArrayMember({
+          type: moduleFontFeatures.name,
+          name: 'fontFeatures',
         }),
       ],
       group: 'presentation',
