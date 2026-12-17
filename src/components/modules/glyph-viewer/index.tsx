@@ -10,7 +10,6 @@ import { createDataAttribute } from 'next-sanity'
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import SectionLink from '../section-link'
-import GlyphPreview from './glyph-preview'
 type GlyphViewerModuleProps = {
   value: GlyphViewerModuleValue
   section?: FontSection

@@ -1,10 +1,18 @@
 'use client'
 
 import { useFont } from '@/components/pages/fonts/FontContainer'
+import {
+  NativeSelectField,
+  NativeSelectRoot,
+} from '@/components/ui/native-select'
+import {
+  glyphGroupingOptions,
+  groupGlyphEntries,
+  type GlyphGrouping,
+} from '@/lib/glyph-viewer/glyph-grouping'
 import { selectGlyph } from '@/lib/glyph-viewer/glyph-selection.js'
 import { Box, Button } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
-import GlyphDetails from './glyph-details'
 import GlyphGrid from './glyph-grid'
 import GlyphPreview from './glyph-preview'
 import type { ReadyGlyphData } from './use-glyph-viewer-data'
@@ -68,6 +76,13 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
   const { source, glyphPayload, table } = data
   const previewFont = useGlyphViewerFont(source, font.uid)
 
+  const [grouping, setGrouping] = useState<GlyphGrouping>('block')
+
+  const groups = useMemo(
+    () => groupGlyphEntries(table, grouping),
+    [table, grouping]
+  )
+
   const [selection, setSelection] = useState(() => {
     const entries = table.groups.flatMap((group) => group.entries)
     const first =
@@ -99,7 +114,7 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
       display='grid'
       gridTemplateColumns={{
         base: 'minmax(0, 1fr)',
-        md: 'minmax(0, 2fr) minmax(0, 3fr)',
+        md: 'minmax(0, 3fr) minmax(0, 3fr)',
       }}
       columnGap={{ base: 0, md: '2rem', xl: '5rem' }}
       rowGap={8}
@@ -153,9 +168,39 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
           {table.counts.distinctEncodedGlyphCount} encoded glyphs ·{' '}
           {table.counts.unencodedGlyphCount} unencoded glyphs
         </Box>*/}
+        <Box mb={6}>
+          <NativeSelectRoot
+            variant='plain'
+            size='sm'
+            icon='▾'
+            fitToContent
+            width='fit-content'
+            maxW='100%'
+            minW={0}
+          >
+            <NativeSelectField
+              aria-label='Group glyphs by'
+              value={grouping}
+              fitToContent
+              onChange={(event) => {
+                const option = glyphGroupingOptions.find(
+                  (item) => item.value === event.currentTarget.value
+                )
+                if (option) setGrouping(option.value)
+              }}
+            >
+              {glyphGroupingOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelectField>
+          </NativeSelectRoot>
+        </Box>
 
         <GlyphGrid
           table={table}
+          groups={groups}
           selection={selected.selection}
           onSelect={setSelection}
           previewFont={previewFont.state}

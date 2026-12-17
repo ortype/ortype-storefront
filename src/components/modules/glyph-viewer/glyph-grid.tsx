@@ -4,20 +4,24 @@ import type { ReactNode } from 'react'
 import type { ReadyGlyphData } from './use-glyph-viewer-data'
 import type { GlyphViewerFontState } from './use-glyph-viewer-font'
 
-type Selection = ReturnType<typeof selectGlyph>['selection']
+import type { groupGlyphEntries } from '@/lib/glyph-viewer/glyph-grouping'
 
 type Props = {
   table: ReadyGlyphData['table']
+  groups: ReturnType<typeof groupGlyphEntries>
   selection: Selection
   onSelect: (selection: Selection) => void
   previewFont: GlyphViewerFontState
 }
+
+type Selection = ReturnType<typeof selectGlyph>['selection']
 
 const hex = (value: number) =>
   value.toString(16).toUpperCase().padStart(4, '0')
 
 export default function GlyphGrid({
   table,
+  groups,
   selection,
   onSelect,
   previewFont,
@@ -53,7 +57,7 @@ export default function GlyphGrid({
         justifyContent='center'
         whiteSpace='normal'
         overflowWrap='anywhere'
-        fontSize='xs'
+        fontSize={'xs'}
         aria-label={description}
         aria-pressed={active}
         title={description}
@@ -99,12 +103,10 @@ export default function GlyphGrid({
         },
       }}
     >
-      {table.groups.map((group) => (
-        <Box key={group.block} as='section' mb={12}>
+      {groups.map((group) => (
+        <Box key={group.id} as='section' mb={12}>
           <Box as='h3' mb={5} fontSize='2xs' fontWeight='normal'>
-            {group.block}{' '}
-            {/*— {group.characterCount} characters /{' '}
-            {group.distinctGlyphCount} glyphs*/}
+            {group.label}
           </Box>
 
           <Box data-glyph-grid=''>
@@ -121,7 +123,7 @@ export default function GlyphGrid({
                     dir='auto'
                     style={{
                       ...previewFont.style,
-                      fontSize: '32px',
+                      fontSize: '2rem',
                       lineHeight: 1.2,
                       unicodeBidi: 'isolate',
                     }}
