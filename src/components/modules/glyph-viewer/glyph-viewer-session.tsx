@@ -1,5 +1,4 @@
 'use client'
-
 import { useFont } from '@/components/pages/fonts/FontContainer'
 import {
   NativeSelectField,
@@ -11,6 +10,16 @@ import {
   type GlyphGrouping,
 } from '@/lib/glyph-viewer/glyph-grouping'
 import { selectGlyph } from '@/lib/glyph-viewer/glyph-selection.js'
+// Restore only when selected-instance measurements are available:
+// import { sourceCoordinates } from '@/lib/glyph-viewer/font-data-contract.js'
+// import type { GlyphViewerFontState } from './use-glyph-viewer-font'
+// import TesterStyleSelect from '@/components/modules/tester/tester-style-select'
+// import {
+//   describeFontAxes,
+//   fontAxisStyle,
+//   initialAxisValues,
+// } from '@/sanity/utils/font-axes'
+import { FontVariant } from '@/types'
 import { Box, Button } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import GlyphGrid from './glyph-grid'
@@ -18,7 +27,7 @@ import GlyphPreview from './glyph-preview'
 import type { ReadyGlyphData } from './use-glyph-viewer-data'
 import { useGlyphViewerData } from './use-glyph-viewer-data'
 import { useGlyphViewerFont } from './use-glyph-viewer-font'
-
+type Selection = ReturnType<typeof selectGlyph>['selection']
 /**
  * Important: put future runtime imports from @/lib/glyph-viewer/
  * inside this session or its descendants—not in index.tsx. That
@@ -28,9 +37,43 @@ import { useGlyphViewerFont } from './use-glyph-viewer-font'
 export default function GlyphViewerSession() {
   const font = useFont()!
 
-  const sourceKey = font.defaultVariant?.sourceKey ?? ''
+  /*
+  // Restore only when selected-instance measurements are available:
+  const [requestedVariantId, setRequestedVariantId] = useState(
+    font.defaultVariant?._id ?? ''
+  )
+
+  const selectedVariant =
+    font.variants.find((variant) => variant._id === requestedVariantId) ??
+    font.variants.find(
+      (variant) => variant._id === font.defaultVariant?._id
+    ) ??
+    font.variants[0] ??
+    null
+
+  const sourceMatches = selectedVariant?.sourceKey
+    ? (font.sources ?? []).filter(
+        (source) => source._key === selectedVariant.sourceKey
+      )
+    : []
+
   const selectedSource =
-    font.sources?.filter((source) => source._key === sourceKey)[0] ?? null
+    selectedVariant &&
+    selectedVariant.parentUid === font.uid &&
+    sourceMatches.length === 1
+      ? sourceMatches[0]
+      : null
+*/
+
+  // The default variant identifies the source only.
+  // Its preset coordinates must not override the inspected default instance.
+  const sourceKey = font.defaultVariant?.sourceKey
+
+  const sourceMatches = sourceKey
+    ? (font.sources ?? []).filter((source) => source._key === sourceKey)
+    : []
+
+  const selectedSource = sourceMatches.length === 1 ? sourceMatches[0] : null
 
   const { state, retry } = useGlyphViewerData(selectedSource)
 
@@ -67,11 +110,24 @@ export default function GlyphViewerSession() {
         state.source.inspection?.glyphData?.sha256,
       ])}
       data={state}
+      // Restore only when selected-instance measurements are available:
+      // variant={selectedVariant!}
+      // onVariantChange={setRequestedVariantId}
     />
   )
 }
 
-function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
+function GlyphBrowser({
+  data,
+  // Restore only when selected-instance measurements are available:
+  // variant,
+  // onVariantChange,
+}: {
+  data: ReadyGlyphData
+  // Restore only when selected-instance measurements are available:
+  // variant: FontVariant
+  // onVariantChange: (id: string) => void
+}) {
   const font = useFont()!
   const { source, glyphPayload, table } = data
   const previewFont = useGlyphViewerFont(source, font.uid)
@@ -99,13 +155,51 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
     }
   })
 
+  const [hoverSelection, setHoverSelection] = useState<Selection | null>(null)
+  const previewSelection = hoverSelection ?? selection
+
   const selected = useMemo(
     () =>
-      selection ? selectGlyph({ source, glyphPayload, selection }) : null,
-    [source, glyphPayload, selection]
+      previewSelection
+        ? selectGlyph({
+            source,
+            glyphPayload,
+            selection: previewSelection,
+          })
+        : null,
+    [source, glyphPayload, previewSelection]
   )
 
-  if (!selected) {
+  /*
+  // Restore only when selected-instance measurements are available:
+
+  const { axes, diagnostics } = describeFontAxes(
+    source.variationAxes,
+    variant.metafields
+  )
+
+  const values = initialAxisValues(axes, 'variant')
+  const defaults = new Map(Object.entries(sourceCoordinates(source)))
+
+  const showMetrics =
+    diagnostics.length === 0 &&
+    axes.length === defaults.size &&
+    axes.every((axis) => values[axis.tag] === defaults.get(axis.tag))
+
+  const styledPreviewFont: GlyphViewerFontState =
+    previewFont.state.status === 'ready'
+      ? {
+          ...previewFont.state,
+          style: {
+            ...previewFont.state.style,
+            ...fontAxisStyle(axes, values),
+            fontOpticalSizing: 'none',
+          },
+        }
+      : previewFont.state
+  */
+
+  if (!selection || !selected) {
     return <Box p={4}>This source contains no selectable glyphs.</Box>
   }
 
@@ -136,6 +230,19 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
           },
         }}
       >
+        {/*
+        // @NOTE: disabled until "source-and-coordinate-based approach" is activated
+        <Box mb={6}>
+          <TesterStyleSelect
+            font={font}
+            variantId={variant._id}
+            onChange={(id) => {
+              setHoverSelection(null)
+              onVariantChange(id)
+            }}
+          />
+        </Box>*/}
+
         {previewFont.state.status === 'loading' && (
           <Box mb={3} role='status'>
             Loading source preview font…
@@ -157,7 +264,14 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
           </Box>
         )}
 
-        <GlyphPreview selected={selected} previewFont={previewFont.state} />
+        <GlyphPreview
+          selected={selected}
+          // @NOTE: disabled until "source-and-coordinate-based approach" is activated
+          // previewFont={styledPreviewFont}
+          previewFont={previewFont.state}
+          // Restore only when selected-instance measurements are available:
+          // showMetrics={showMetrics}
+        />
 
         {/* Add compact character details here when ready. */}
       </Box>
@@ -186,7 +300,10 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
                 const option = glyphGroupingOptions.find(
                   (item) => item.value === event.currentTarget.value
                 )
-                if (option) setGrouping(option.value)
+                if (option) {
+                  setHoverSelection(null)
+                  setGrouping(option.value)
+                }
               }}
             >
               {glyphGroupingOptions.map((option) => (
@@ -201,9 +318,12 @@ function GlyphBrowser({ data }: { data: ReadyGlyphData }) {
         <GlyphGrid
           table={table}
           groups={groups}
-          selection={selected.selection}
+          selection={selection}
           onSelect={setSelection}
+          onHover={setHoverSelection}
           previewFont={previewFont.state}
+          // @NOTE: disabled until "source-and-coordinate-based approach" is activated
+          // previewFont={styledPreviewFont}
         />
       </Box>
     </Box>

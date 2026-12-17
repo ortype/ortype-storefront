@@ -13,9 +13,14 @@ type SelectedGlyph = ReturnType<typeof selectGlyph>
 type Props = {
   selected: SelectedGlyph
   previewFont: GlyphViewerFontState
+  showMetrics?: boolean
 }
 
-export default function GlyphPreview({ selected, previewFont }: Props) {
+export default function GlyphPreview({
+  selected,
+  previewFont,
+  showMetrics = true,
+}: Props) {
   const canRender =
     previewFont.status === 'ready' &&
     selected.preview.status === 'encoded-character' &&
@@ -24,12 +29,35 @@ export default function GlyphPreview({ selected, previewFont }: Props) {
   return (
     <Box>
       {canRender && previewFont.status === 'ready' ? (
-        <MetricPreview
-          selected={selected}
-          fontStyle={previewFont.style}
-          text={selected.preview.text!}
-        />
+        showMetrics ? (
+          <MetricPreview
+            selected={selected}
+            fontStyle={previewFont.style}
+            text={selected.preview.text!}
+          />
+        ) : (
+          <Box>
+            <Box
+              py={8}
+              textAlign='center'
+              style={{
+                ...previewFont.style,
+                fontSize: '10rem',
+                lineHeight: 1.2,
+                whiteSpace: 'pre',
+              }}
+            >
+              <bdi dir='auto'>{selected.preview.text}</bdi>
+            </Box>
+
+            <Box fontSize='xs' role='status'>
+              Style preview only. Measurements below describe the inspected
+              default coordinates, not this style.
+            </Box>
+          </Box>
+        )
       ) : (
+        /* Keep the existing unavailable-preview branch. */
         <Box py={4} fontSize='sm'>
           {previewFont.status !== 'ready'
             ? 'Preview requires the source font.'

@@ -507,7 +507,14 @@ export const fontQuery = defineQuery(`{
     shortName,
     isVisible,
     "slug": slug.current,
-    variants[]->{name, optionName, _id, sourceKey},
+    variants[]->{
+      _id,
+      name,
+      optionName,
+      parentUid,
+      sourceKey,
+      metafields[]{key, value}
+    },
     uid,
     version,
     sources[]{${fontSourceFields}},

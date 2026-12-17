@@ -11,6 +11,7 @@ type Props = {
   groups: ReturnType<typeof groupGlyphEntries>
   selection: Selection
   onSelect: (selection: Selection) => void
+  onHover: (selection: Selection | null) => void
   previewFont: GlyphViewerFontState
 }
 
@@ -24,6 +25,7 @@ export default function GlyphGrid({
   groups,
   selection,
   onSelect,
+  onHover,
   previewFont,
 }: Props) {
   function cell(
@@ -38,6 +40,13 @@ export default function GlyphGrid({
       selection.glyphId === glyphId &&
       selection.codePoint === codePoint &&
       selection.variationSelector === variationSelector
+
+    const nextSelection: Selection = {
+      sourceFingerprint: table.identity.sourceFingerprint,
+      glyphId,
+      codePoint,
+      variationSelector,
+    }
 
     return (
       <Button
@@ -70,14 +79,15 @@ export default function GlyphGrid({
           outline: '2px solid currentColor',
           outlineOffset: '-3px',
         }}
-        onClick={() =>
-          onSelect({
-            sourceFingerprint: table.identity.sourceFingerprint,
-            glyphId,
-            codePoint,
-            variationSelector,
-          })
-        }
+        onPointerEnter={(event) => {
+          // Touch should select on tap, not create a sticky hover.
+          if (event.pointerType !== 'touch') {
+            onHover(nextSelection)
+          }
+        }}
+        onPointerLeave={() => onHover(null)}
+        onPointerCancel={() => onHover(null)}
+        onClick={() => onSelect(nextSelection)}
       >
         {content ?? label}
       </Button>
@@ -137,7 +147,7 @@ export default function GlyphGrid({
                 entry.glyphId,
                 entry.codePoint,
                 null,
-                `U+${entry.hex}`,
+                entry.presentation.isWhitespace ? '' : `U+${entry.hex}`,
                 `${entry.displayName}, U+${entry.hex}, glyph ${entry.glyphId}`,
                 content
               )
